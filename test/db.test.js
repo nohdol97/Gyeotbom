@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { openDb, encrypt, decrypt } from '../src/db.js';
 test('synthetic seed has 3 managers and 5 households, and sensitive values are encrypted', () => {
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'careos-test-')), 'seed.sqlite'));
+  assert.equal(db.prepare("select count(*) n from users where role='operator'").get().n, 1);
   assert.equal(db.prepare('select count(*) n from managers').get().n, 3);
   assert.equal(db.prepare('select count(*) n from households').get().n, 5);
   const cipher = encrypt('서울특별시 합성 주소'); assert.notEqual(cipher, '서울특별시 합성 주소'); assert.equal(decrypt(cipher), '서울특별시 합성 주소');

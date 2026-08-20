@@ -84,6 +84,34 @@ test('manager application preserves input on error, warns activity is unconfirme
   assert.match(recordsHtml, /면담 진행/);
 });
 
+test('no marketplace, auto-matching, payment, live-location, chat, medical-judgement, robot or institutional-SaaS surface exists anywhere in the app (C41)', async () => {
+  const forbiddenRoutes = ['/marketplace', '/match', '/matching', '/payment', '/payments', '/checkout', '/billing', '/chat', '/messages', '/video-call', '/videocall', '/location/live', '/live-location', '/gps', '/robot', '/wearable', '/saas', '/institutions'];
+  for (const path of forbiddenRoutes) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 404, `${path} must not resolve to a real route`);
+  }
+
+  const forbiddenTerms = [/마켓플레이스/, /즉시\s*매칭/, /가격\s*비교/, /결제하기/, /정산\s*내역/, /실시간\s*위치/, /위치\s*추적/, /채팅/, /영상통화/, /\bchat\b/i, /\brobot\b/i, /\bmarketplace\b/i, /\bpayment\b/i, /로봇/, /웨어러블/, /기관용\s*SaaS/i];
+  const operator = await login('operator@gyeotbom.demo');
+  const family = await login('family1@gyeotbom.demo');
+  const manager = await login('manager1@gyeotbom.demo');
+  const surfaces = {
+    landing: await (await fetch(base + '/')).text(),
+    apply: await (await fetch(base + '/apply?step=1')).text(),
+    managerApply: await (await fetch(base + '/managers/apply')).text(),
+    opsHome: await (await fetch(base + '/ops', { headers: { cookie: operator.cookie } })).text(),
+    opsRecords: await (await fetch(base + '/ops/records', { headers: { cookie: operator.cookie } })).text(),
+    opsMetrics: await (await fetch(base + '/ops/metrics', { headers: { cookie: operator.cookie } })).text(),
+    familyHome: await (await fetch(base + '/family', { headers: { cookie: family.cookie } })).text(),
+    managerToday: await (await fetch(base + '/manager/today', { headers: { cookie: manager.cookie } })).text(),
+  };
+  for (const [name, html] of Object.entries(surfaces)) {
+    for (const term of forbiddenTerms) {
+      assert.doesNotMatch(html, term, `${name} must not contain forbidden surface marker ${term}`);
+    }
+  }
+});
+
 test('family home shows the next visit, assigned manager, recent activity with follow-up, and separates the coordinator from the emergency contact (C4)', async () => {
   const family = await login('family1@gyeotbom.demo');
   const home = await fetch(base + '/family', { headers: { cookie: family.cookie } });
