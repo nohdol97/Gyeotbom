@@ -2,7 +2,7 @@
 
 ## 실행 방법
 
-브라우저 실행 권한이 있는 환경에서 `npm run dev`와 `npm run capture:visual`을 실행한다. 스크립트는 실제 Chrome에서 20개 화면을 mobile(390×844), mobile-large(390×844에서 18px의 정확한 130%인 23.4px), tablet(820×1180), desktop(1440×900)으로 캡처한다. 각 화면의 핵심 문구를 확인하고, 의도된 접근 거부 403을 제외한 콘솔 오류나 페이지 오류가 있으면 실패한다.
+브라우저 실행 권한이 있는 환경에서 앱을 띄운 뒤 `npm run capture:visual`을 실행한다 (`CAREOS_DB_PATH=<임시 파일> node scripts/reset-demo.js` → `PORT=3100 CAREOS_DB_PATH=<같은 파일> node src/server.js` → `CAREOS_BASE_URL=http://127.0.0.1:3100 npm run capture:visual`). 캡처 스크립트는 서버를 스스로 띄우지 않으므로 앱이 먼저 떠 있어야 한다. 스크립트는 실제 Chrome에서 20개 화면을 mobile(390×844), mobile-large(390×844에서 18px의 정확한 130%인 23.4px), tablet(820×1180), desktop(1440×900)으로 캡처한다. 각 화면의 핵심 문구를 확인하고, 의도된 접근 거부 403을 제외한 콘솔 오류나 페이지 오류가 있으면 실패한다.
 
 ## 필수 검토 매트릭스
 
@@ -26,6 +26,9 @@
 
 | 날짜 | 발견 | 수정 | 재검토 |
 |---|---|---|---|
+| 2026-08-20 | 태블릿 820×1180 표에서 한국어 이름·상태·매니저가 어절이 아니라 글자 단위로 쪼개짐(`김정/숙`, `미배/정`, `신청 접/수`) — 확인 항목의 "긴 한국어 이름은 잘리지 않는다"를 위반 | `th,td`에 `word-break:keep-all` 추가(어절 경계에서만 줄바꿈; 가로 넘침은 기존 `.table-wrap{overflow:auto}`가 흡수) | 재캡처 후 `ops-visits-tablet.png` 육안 확인 — `김정숙`·`미배정`이 한 덩어리로, `신청 접수`는 어절 경계로 줄바꿈. `npm run verify` 전 단계 통과 |
+| 2026-08-20 | 운영 방문 화면의 "현재 겹치는 활성 일정이 없습니다."(정상 상태)가 경고 스타일 `.notice`(주황 테두리·살구색 배경)로 렌더링돼, 문제가 없는데 문제처럼 보임 | 정상 상태용 `.settled`(pine 테두리·mist 배경) 신설 후 이 한 곳에만 적용. `.notice`를 쓰는 나머지 4곳은 실제 주의 문구임을 전수 확인해 그대로 둠 | 재캡처 후 `ops-visits-tablet.png`·`ops-visits-desktop.png` 육안 확인 — 중립 톤으로 표시. `npm test` 54/54 |
+| 2026-08-20 | `fullPage` 캡처에서 `nav{position:fixed;bottom:0}` 매니저 하단 메뉴가 이미지 중간에 찍힘 | 수정하지 않음 — fullPage 스크린샷이 fixed 요소를 뷰포트 위치에 그리는 알려진 산출물이며, 실제 화면에서는 하단에 고정된다(CSS 실측: `src/server.js`의 `nav{position:fixed;bottom:0;left:0;right:0;z-index:4}`) | mobile·mobile-large 두 조건에서 같은 상대 위치에 찍히는 것으로 산출물임을 확인. 레이아웃 변경 없음 |
 | 2026-08-20 | 브라우저가 실행되지 않은 구현 환경 | Playwright 설정·캡처 스크립트와 네 뷰포트 계획을 추가 | 실제 Chrome 실행 완료 |
 | 2026-08-20 | SQL 이중따옴표가 Node 26 SQLite에서 식별자로 해석되어 매니저 오늘 화면이 500을 반환 | 상태·역할 SQL 리터럴을 SQLite 단일따옴표로 바꾸고 새 임시 DB로 전체 E2E 실행 | Playwright 4/4 통과 |
 | 2026-08-20 | 랜딩·매니저·운영자 대표 캡처에서 긴 한국어 이름·주소·요청이 줄바꿈되며 모바일 하단 메뉴·데스크톱 표가 유지됨 | 추가 CSS 변경 불필요 | 대표 이미지 육안 검토 통과 |

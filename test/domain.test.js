@@ -7,8 +7,10 @@ import { transitionVisit, transitionReport, safeCsv, costOf } from '../src/domai
 
 process.env.CAREOS_DB_PATH = join(mkdtempSync(join(tmpdir(), 'careos-domain-')), 'domain.sqlite');
 const { server, db } = await import('../src/server.js');
-const listening = new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-await listening; const port = server.address().port; const base = `http://127.0.0.1:${port}`;
+const listening = new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+await listening; const address = server.address();
+const port = typeof address === 'object' && address !== null ? address.port : 0;
+const base = `http://127.0.0.1:${port}`;
 after(() => server.close());
 
 async function loginOperator() {
