@@ -24,6 +24,6 @@ export function transitionReport(status, next) {
 }
 export function safeCsv(value) {
   const text = String(value ?? '');
-  return /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }
 export function costOf(visit, assignment) { return Math.round((visit.actualMinutes * assignment.activityRate + visit.travelMinutes * assignment.travelRate) / 60 + visit.directCost); }
