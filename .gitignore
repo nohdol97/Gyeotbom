@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+artifacts/
+careos.db
+careos.db-*
+.env
+.DS_Store
+

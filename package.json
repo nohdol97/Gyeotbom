@@ -1,0 +1,10 @@
+{
+  "name": "gyeotbom-careos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "곁봄 2026년 5가구 실증 운영을 위한 CareOS",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}
