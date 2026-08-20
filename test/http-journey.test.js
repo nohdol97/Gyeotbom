@@ -166,9 +166,12 @@ test('published report shows performed activities, actual times, handover, follo
   assert.match(html, /다음 주에도 같은 시간 방문을 희망하셨습니다/);
   assert.match(html, /후속 확인<\/strong> 필요/);
 
+  const beforeDuplicate = db.prepare('SELECT score, intent FROM satisfaction_responses WHERE report_id=?').get('r-3');
   const duplicate = await post('/api/family/reports/r-3/satisfaction', family, { score: '4', intent: '있음', comment: '중복 제출' });
   assert.equal(duplicate.status, 409);
   assert.match(await duplicate.text(), /이미 만족도를 보냈습니다/);
+  assert.equal(db.prepare('SELECT count(*) n FROM satisfaction_responses WHERE report_id=?').get('r-3').n, 1, '중복 제출은 응답 건수를 늘리지 않는다');
+  assert.deepEqual(db.prepare('SELECT score, intent FROM satisfaction_responses WHERE report_id=?').get('r-3'), beforeDuplicate, '중복 제출 거부 뒤에도 기존 점수는 바뀌지 않는다');
 });
 
 test('manager today is 200 and completion to publication and satisfaction has no 500', async (t) => {
