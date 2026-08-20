@@ -2,8 +2,10 @@ node_modules/
 dist/
 coverage/
 artifacts/
+test-results/
+playwright-report/
 careos.db
 careos.db-*
 .env
+.data/
 .DS_Store
-
