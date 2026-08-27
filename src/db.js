@@ -10,7 +10,20 @@ export function encrypt(value) { if (value == null || value === '') return null;
 export function decrypt(value) { if (!value) return ''; const [iv, tag, text] = value.split('.').map((part) => Buffer.from(part, 'base64')); const decipher = createDecipheriv('aes-256-gcm', key(), iv); decipher.setAuthTag(tag); return Buffer.concat([decipher.update(text), decipher.final()]).toString('utf8'); }
 export function passwordHash(password, salt = randomBytes(16).toString('base64')) { return `${salt}.${scryptSync(password, salt, 64).toString('base64')}`; }
 export function verifyPassword(password, stored) { const [salt] = stored.split('.'); return passwordHash(password, salt) === stored; }
-export function openDb(file = process.env.CAREOS_DB_PATH || join(dataDir, 'careos-v0-1-seeded.sqlite')) {
+export function defaultDbPath() { return process.env.CAREOS_DB_PATH || join(dataDir, 'careos-v0-1-seeded.sqlite'); }
+// 운영 판정은 NODE_ENV 하나에 걸지 않는다. 데이터베이스가 스스로 선언한 environment 표식을 함께 읽어,
+// NODE_ENV 가 비어 있어도(=미설정) 운영 DB 를 데모로 오인하지 않게 한다.
+export function declaredEnvironment(file) {
+	  if (!existsSync(file)) return '';
+	  let db = null;
+	  try { db = /** @type {any} */ (new DatabaseSync(file, { readOnly: true })); return db.prepare("SELECT value FROM database_meta WHERE key='environment'").get()?.value || ''; }
+	  catch { return ''; }
+	  finally { try { db?.close(); } catch {} }
+}
+export function isProductionDb(file) { return process.env.NODE_ENV === 'production' || declaredEnvironment(file) === 'production'; }
+export function openDb(file = defaultDbPath()) {
+	  const production = isProductionDb(file);
+	  if (production && !process.env.CAREOS_ENCRYPTION_KEY) throw new Error('CAREOS_ENCRYPTION_KEY is required for a production database');
 	  mkdirSync(dataDir, { recursive: true, mode: 0o700 }); key(); const db = /** @type {any} */ (new DatabaseSync(file)); try { chmodSync(file, 0o600); chmodSync(dataDir, 0o700); } catch {} db.exec('PRAGMA foreign_keys = ON');
   db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('family','manager','operator')), email TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL, login_enabled INTEGER NOT NULL DEFAULT 1);
 	CREATE TABLE IF NOT EXISTS database_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL, created_at TEXT NOT NULL);
@@ -34,7 +47,7 @@ CREATE TABLE IF NOT EXISTS audit_events(id TEXT PRIMARY KEY, actor_user_id TEXT,
 CREATE TABLE IF NOT EXISTS sessions(id_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), csrf_token TEXT NOT NULL, expires_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS visits_status ON visits(status); CREATE INDEX IF NOT EXISTS audit_target ON audit_events(target_type,target_id);`);
 	  migratePrivacySchema(db);
-	  if (process.env.NODE_ENV === 'production') {
+	  if (production) {
 	    if (process.env.CAREOS_ALLOW_DEMO_SEED === '1') throw new Error('Demo seed is forbidden in production');
 	    const environment=db.prepare("SELECT value FROM database_meta WHERE key='environment'").get()?.value;
 	    const demo=db.prepare("SELECT value FROM database_meta WHERE key='demo_seed'").get()?.value;
