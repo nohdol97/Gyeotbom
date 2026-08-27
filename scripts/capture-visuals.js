@@ -70,6 +70,10 @@ async function captureRealLoadingAndError(page, view) {
   await page.screenshot({ path: `artifacts/visual/form-error-recovery-${view.name}.png`, fullPage: true });
 }
 
+function assertNoBrowserErrors(view, browserErrors) {
+  if (browserErrors.length) throw new Error(`${view.name}: ${browserErrors.join('\n')}`);
+}
+
 mkdirSync('artifacts/visual', { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 for (const view of views) {
@@ -85,8 +89,9 @@ for (const view of views) {
 
   await login(page, 'family1@gyeotbom.demo');
   await capture(page, view, 'family-home', '/family', '다음 방문');
+  assertNoBrowserErrors(view, browserErrors); // 403 앞까지의 화면을 여기서 판정한다 — 아래 초기화가 삼키지 못하게
   await capture(page, view, 'denied', '/ops', '접근 권한이 없습니다');
-  browserErrors.length = 0; // The intentional 403 navigation is the assertion under test.
+  browserErrors.length = 0; // 의도된 403 항목만 버린다. 그 앞은 바로 위에서 이미 판정했다.
   await login(page, 'family3@gyeotbom.demo');
   await capture(page, view, 'family-report', '/family/reports/r-3', '활동 기록');
 
@@ -115,7 +120,7 @@ for (const view of views) {
   for (const [kind, expected] of [['empty', '표시할 일정이 없습니다'], ['denied', '접근 권한이 없습니다']]) {
     await capture(page, view, `state-${kind}`, `/states/${kind}`, expected);
   }
-  if (browserErrors.length) throw new Error(`${view.name}: ${browserErrors.join('\n')}`);
+  assertNoBrowserErrors(view, browserErrors);
   await page.close();
 }
 await browser.close();

@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "capture:visual": "node scripts/capture-visuals.js",
     "db:reset": "node scripts/reset-demo.js",
-    "verify": "npm test && npm run typecheck && npm run lint && npm run build && PW_PORT=3191 npm run test:e2e"
+    "verify": "npm test && npm run typecheck && npm run lint && npm run build && PW_PORT=3191 npm run test:e2e",
+    "verify:visual": "npm run verify && npm run capture:visual"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

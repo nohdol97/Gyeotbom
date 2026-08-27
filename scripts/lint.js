@@ -7,7 +7,7 @@ const files = roots.flatMap(walk).concat(['README.md', '.env.example', 'playwrig
 const failures = [];
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
-  if (['.js', '.md'].includes(extname(file)) && /\bTODO\b|\bFIXME\b|console\.log\(/.test(text)) failures.push(`${file}: 임시 표식 또는 console.log`);
+  if (['.js', '.md'].includes(extname(file)) && /\bTODO\b|\bFIXME\b|console\.(?:log|error|warn|info|debug|trace|dir|table)\(/.test(text)) failures.push(`${file}: 임시 표식 또는 console.log`);
   if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|(?:AKIA|ASIA)[A-Z0-9]{16}/.test(text)) failures.push(`${file}: 비밀값 패턴`);
   if (extname(file) === '.md') for (const match of text.matchAll(/\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)/g)) {
     const target = match[1]; if (!target.startsWith('http') && !target.startsWith('mailto:') && !existsSync(resolve(dirname(file), target))) failures.push(`${file}: 깨진 링크 ${target}`);
